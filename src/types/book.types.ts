@@ -1,12 +1,15 @@
-interface Book {
-    readonly id: string;
+export interface BookInput {
     title: string;
     author: string;
     publicationYear: number;
     genre: string;
 }
 
-export const Books : Book[] = [
+export interface BookInterface extends BookInput {
+    readonly id : String;
+}
+
+export const Books : BookInterface[] = [
     {
         id: 'c87ccf54-8537-4e9c-ae8b-75f45b0432b9',
         title: 'The Woman Who Had Two  Navels',

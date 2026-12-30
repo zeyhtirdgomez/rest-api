@@ -1,5 +1,5 @@
 import { type Request, type Response } from "express";
-import { Books } from "../types/book.types.js";
+import { Books, type BookInput } from "../types/book.types.js";
 import { randomUUID } from "node:crypto";
 
 // Returns all books
@@ -10,7 +10,7 @@ const getBooks = (req : Request, res : Response) => {
 };
 
 // Returns book given id
-const getBook = (req : Request, res : Response) => {
+const getBook = (req : Request<{id : string}, {}>, res : Response) => {
     const id = req.params.id;
     const book = Books.find(b => b.id === id);
 
@@ -26,7 +26,7 @@ const getBook = (req : Request, res : Response) => {
 };
 
 // Creates new book
-const createBook = (req : Request, res : Response) => {
+const createBook = (req : Request<{}, {}, BookInput>, res : Response) => {
     let { title, author, publicationYear, genre } = req.body;
     const id = randomUUID();
     
@@ -35,6 +35,10 @@ const createBook = (req : Request, res : Response) => {
             message : 'Required parameters are incomplete.'
         });
     }
+
+    title = String(title);
+    author = String(author);
+    genre = String(genre);
 
     if (isNaN(publicationYear)) {
         return res.status(400).json({
@@ -59,7 +63,7 @@ const createBook = (req : Request, res : Response) => {
 };
 
 // Full update 
-const putBook = (req : Request, res : Response) => {
+const putBook = (req : Request<{id : string}, {}, BookInput>, res : Response) => {
     let { title, author, publicationYear, genre } = req.body;
     const id = req.params.id;
 
@@ -83,10 +87,10 @@ const putBook = (req : Request, res : Response) => {
         });
     }
 
-    book.title = title;
-    book.author = author;
+    book.title = String(title);
+    book.author = String(author);
     book.publicationYear = Number(publicationYear);
-    book.genre = genre;
+    book.genre = String(genre);
 
     return res.status(200).json({
         message: 'book updated',
@@ -95,13 +99,13 @@ const putBook = (req : Request, res : Response) => {
 };
 
 // Partial update 
-const patchBook = (req : Request, res : Response) => {
+const patchBook = (req : Request<{id : string}, {}, Partial<BookInput>>, res : Response) => {
     let { title, author, publicationYear, genre } = req.body;
     const id = req.params.id;
 
-    if (publicationYear && isNaN(publicationYear)) {
+    if (publicationYear && (isNaN(publicationYear) || Number(publicationYear) < 0)) {
         return res.status(400).json({
-            message : 'Publication Year should be a number.'
+            message : 'Publication Year should be a valid year.'
         });
     }
 
@@ -113,11 +117,16 @@ const patchBook = (req : Request, res : Response) => {
         });
     }
 
-    // If properties are undefined it keeps the book property
-    book.title = !title ? book.title : title;
-    book.author = !author ? book.author : author;
-    book.publicationYear = !publicationYear ? book.publicationYear : Number(publicationYear);
-    book.genre = !genre ? book.genre : genre;
+    book.title = title === undefined ? book.title : String(title);
+    book.author = author === undefined ? book.author : String(author);
+    book.publicationYear = publicationYear === undefined ? book.publicationYear : Number(publicationYear);
+    book.genre = genre === undefined ? book.genre : String(genre);
+    
+    if (book.title === "" || book.author === "" || book.publicationYear < 0 || book.genre === "") {
+        return res.status(400).json({
+            message : 'invalid inputs.'    
+        });
+    }
 
     return res.status(200).json({
         message: 'book updated',
@@ -126,7 +135,7 @@ const patchBook = (req : Request, res : Response) => {
 }
 
 // Delete book 
-const deleteBook = (req : Request, res : Response) => {
+const deleteBook = (req : Request<{id : string}, {}>, res : Response) => {
     const id = req.params.id;
 
     const bookIndex = Books.findIndex(b => b.id === id);
